@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Clerk Test Typing Practice</title>
+<meta name="claude:search" content="A typing speed practice page with a 40 WPM target. You type a shown passage, see mistakes marked as you go, and get speed and accuracy results. An AI button writes the next passage around the letters and words you missed.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--fg:#1d2220;--mute:#66706b;--line:#dde0da;--ac:#176b52;--ok:#176b52;--bad:#b3261e;--badbg:#fbdedb;--cur:#fff0b8}
+@media(prefers-color-scheme:dark){:root{--bg:#141716;--card:#1d2220;--fg:#e8ebe9;--mute:#9aa49f;--line:#323936;--ac:#5cc4a0;--ok:#5cc4a0;--bad:#ff9a91;--badbg:#4d2421;--cur:#4a4218}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1{font-size:1.25rem;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats div,.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.stats b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}.stats span{font-size:.75rem;color:var(--mute)}
+#text{height:9.6em;overflow:hidden;position:relative;margin:10px 0;font:1.15rem/1.6 ui-monospace,Menlo,monospace;user-select:none}
+.ok{color:var(--ok)}.bad{color:var(--bad);background:var(--badbg)}.cur{background:var(--cur)}
+textarea{width:100%;height:6em;background:var(--card);color:var(--fg);border:2px solid var(--ac);border-radius:10px;padding:10px;font:1.05rem/1.5 ui-monospace,Menlo,monospace}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);margin:8px 6px 0 0}
+button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+#result{margin-top:12px}#msg{color:var(--mute);font-size:.9rem}
+</style></head><body><main>
+<h1>Typing Practice: Target 40 WPM</h1>
+<div class="stats">
+<div><b id="wpm">0</b><span>Net WPM</span></div><div><b id="acc">100%</b><span>Accuracy</span></div>
+<div><b id="err">0</b><span>Wrong words</span></div><div><b id="time">1:00</b><span>Time</span></div></div>
+<div id="text" class="box"></div>
+<textarea id="in" placeholder="Yahan type karein. Pehla key dabate hi timer shuru hoga." spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+<div><select id="dur" aria-label="Test duration"><option value="60">1 minute</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+<button id="restart">Dobara</button><button id="next">Naya paragraph</button><button id="ai" class="p" hidden>AI se meri ghaltiyon wali practice</button></div>
+<p id="msg"></p>
+<div id="result" class="box" hidden></div>
+<div id="graph" class="box" style="margin-top:12px"></div>
+</main>
+<script>
+const BANK=[
+"The office clerk keeps every record in proper order. Each file is marked with a number and a date so that it can be found quickly when the officer asks for it.",
+"All applications must be submitted before the closing date. Incomplete forms will not be accepted, and candidates are advised to check their details with care.",
+"A good employee arrives on time and completes the assigned work without delay. Clear writing and polite speech help the whole department to serve the public well.",
+"The meeting was held on Monday morning to review the annual budget. The members agreed that the report should be prepared and sent to the head office next week.",
+"Pakistan has four provinces, each with its own culture and language. Government offices in every district maintain records of land, schools, health and revenue.",
+"Regular practice is the best way to improve typing speed. Keep your fingers on the home row, look at the screen, and focus on accuracy before trying to go fast."];
+const $=id=>document.getElementById(id);
+let idx=0,target="",total=60,start=0,timer=null,done=false;
+const misses={},badWords=new Set();
+try{$("msg").textContent=localStorage.best?"Aap ka best: "+localStorage.best+" WPM":""}catch(e){}
+function words(s){return s.split(/\s+/).filter(Boolean)}
+function load(t){target=t.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/\s+/g," ").trim();reset()}
+function reset(){clearInterval(timer);start=0;done=false;total=+$("dur").value;$("in").value="";$("in").disabled=false;$("result").hidden=true;update();$("time").textContent=fmt(total)}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function score(){
+ const T=words(target),v=$("in").value,U=words(v),open=v&&!/\s$/.test(v);
+ let good=0,typed=0,right=0,wrong=[];
+ U.forEach((w,i)=>{const t=T[i]||"",live=open&&i===U.length-1;
+  typed+=w.length;for(let k=0;k<w.length;k++)if(w[k]===t[k])right++;
+  if(w===t)good+=w.length+1;else if(live&&t.startsWith(w))good+=w.length;else if(!live)wrong.push([t,w])});
+ return{T,U,open,good,typed,right,wrong}}
+function update(){
+ const s=score(),box=$("text"),cur=s.open?s.U.length-1:s.U.length;let curEl;
+ box.textContent="";
+ s.T.forEach((t,i)=>{const sp=document.createElement("span"),u=s.U[i];
+  if(i<cur)sp.className=u===t?"ok":"bad",sp.textContent=t;
+  else if(i===cur){curEl=sp;sp.className="cur";[...t].forEach((c,k)=>{const e=document.createElement("span");e.textContent=c;if(u&&k<u.length)e.className=u[k]===c?"ok":"bad";sp.append(e)})}
+  else sp.textContent=t;
+  box.append(sp," ")});
+ if(curEl)box.scrollTop=Math.max(0,curEl.offsetTop-box.offsetTop-30);
+ const min=start?Math.max((Date.now()-start)/60000,1/20):1;
+ $("wpm").textContent=start?Math.round(s.good/5/min):0;
+ $("acc").textContent=(s.typed?Math.floor(s.right/s.typed*100):100)+"%";
+ $("err").textContent=s.wrong.length}
+function finish(){
+ done=true;clearInterval(timer);$("in").disabled=true;
+ const s=score(),net=Math.round(s.good/5/(total/60));
+ s.wrong.forEach(([t,u])=>{if(!t)return;badWords.add(t);[...t].forEach((c,k)=>{if(u[k]!==c&&/\S/.test(c))misses[c]=(misses[c]||0)+1})});
+ $("wpm").textContent=net;$("time").textContent="0:00";
+ const r=$("result");r.hidden=false;r.textContent="";
+ const add=x=>{const p=document.createElement("p");p.textContent=x;r.append(p)};
+ add("Result: "+net+" WPM. "+(net>=40?"Target poora ho gaya!":"40 WPM se "+(40-net)+" kam."));
+ if(s.wrong.length)add("Ghalat words: "+s.wrong.slice(0,12).map(([t,u])=>t+" → "+u).join(", "));
+ const k=weak();if(k.length)add("Kamzor keys: "+k.join("  "));
+ try{if(net>(+localStorage.best||0))localStorage.best=net;
+  const h=JSON.parse(localStorage.history||"[]").map(Number);h.push(net);localStorage.history=JSON.stringify(h.slice(-20))}catch(e){}
+ graph()}
+function weak(){return Object.entries(misses).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0])}
+$("in").addEventListener("input",()=>{
+ if(done)return;
+ if(!start){start=Date.now();timer=setInterval(()=>{const left=total-Math.floor((Date.now()-start)/1000);if(left<=0)finish();else{$("time").textContent=fmt(left);update()}},250)}
+ while(words(target).length-words($("in").value).length<15)target+=" "+BANK[++idx%BANK.length];
+ update()});
+$("in").addEventListener("paste",e=>e.preventDefault());
+$("in").addEventListener("drop",e=>e.preventDefault());
+$("restart").onclick=()=>{reset();$("in").focus()};
+$("dur").onchange=reset;
+$("next").onclick=()=>{load(BANK[++idx%BANK.length]);$("in").focus()};
+load(BANK[0]);
+// Apne Cloudflare Worker ka URL yahan likhein
+const WORKER_URL="";
+if(WORKER_URL){
+ $("ai").hidden=false;
+ $("ai").onclick=async()=>{
+  const b=$("ai");b.disabled=true;$("msg").textContent="AI paragraph likh raha hai...";
+  try{
+   const r=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keys:weak(),words:[...badWords].slice(-15)})});
+   if(!r.ok)throw new Error(r.status);
+   const d=await r.json();load(d.text);$("msg").textContent="Naya AI paragraph tayyar hai.";$("in").focus()}
+  catch(e){$("msg").textContent="AI se jawab nahi aya. 'Naya paragraph' se practice jari rakhein."}
+  b.disabled=false}
+}
+function graph(){
+ let h=[];try{h=JSON.parse(localStorage.history||"[]")}catch(e){}
+ const g=$("graph");if(!h.length){g.textContent="Test poora karein, yahan progress graph banega.";return}
+ const W=600,H=160,max=Math.max(50,...h),x=i=>h.length<2?W/2:10+i*(W-20)/(h.length-1),y=v=>H-10-v/max*(H-30);
+ g.innerHTML='<b>Progress (aakhri '+h.length+' tests)</b><svg viewBox="0 0 '+W+' '+H+'" width="100%">'+
+ '<line x1="0" x2="'+W+'" y1="'+y(40)+'" y2="'+y(40)+'" stroke="var(--mute)" stroke-dasharray="6"/>'+
+ '<text x="4" y="'+(y(40)-4)+'" fill="var(--mute)" font-size="12">40 WPM</text>'+
+ '<polyline fill="none" stroke="var(--ac)" stroke-width="3" points="'+h.map((v,i)=>x(i)+","+y(v)).join(" ")+'"/>'+
+ h.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="var(--ac)"/>').join("")+'</svg>'}
+graph();
+</script></body></html>
