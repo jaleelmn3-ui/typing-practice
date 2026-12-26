@@ -93,7 +93,7 @@ $("dur").onchange=reset;
 $("next").onclick=()=>{load(BANK[++idx%BANK.length]);$("in").focus()};
 load(BANK[0]);
 // Apne Cloudflare Worker ka URL yahan likhein
-const WORKER_URL="";
+ const WORKER_URL="https://old-snow-31d2.jaleelmn3.workers.dev";
 if(WORKER_URL){
  $("ai").hidden=false;
  $("ai").onclick=async()=>{
